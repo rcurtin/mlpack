@@ -76,7 +76,10 @@ void PrintDuckDB(const string& bindingName,
   }
 
   // The first thing in these files seems to be the inclusion of the header.
-  const std::string method = removeTrailing(bindingName, "_train");
+  std::string method = removeTrailing(bindingName, "_train");
+  if (endsWith(camelName, "Classify")) method = removeTrailing(bindingName, "_classify");
+  else if (endsWith(camelName, "Probabilities")) method = removeTrailing(bindingName, "_probabilities");
+
   cout << "#define BINDING_TYPE BINDING_TYPE_DUCKDB" << endl;
   cout << "#include \"mlpack/methods/" +  method + "/" + functionName + "_main.cpp\"" << endl;
   cout << "#include \"mlpack_" << method + ".hpp\"" << endl;
@@ -127,9 +130,12 @@ void PrintDuckDB(const string& bindingName,
   cout << "  }" << endl;
   cout << endl;
 
-  cout << "  // Access parameters from corresponding table" << endl;
-  cout << "  std::map<std::string, std::string> params = "
-    "get_parameters(context, resdata.parameters);" << endl << endl;
+  if (endsWith(camelName, "Train"))
+  {
+    cout << "  // Access parameters from corresponding table" << endl;
+    cout << "  std::map<std::string, std::string> params = "
+      "get_parameters(context, resdata.parameters);" << endl << endl;
+  }
 
   cout << "  // Create an empty parameters object that we will fill..." << endl;
   cout << "  mlpack::util::Params p(mlpack::IO::Parameters(\"" << bindingName << "\"));" << endl;
@@ -140,7 +146,6 @@ void PrintDuckDB(const string& bindingName,
   cout << "  // Explanatory variables i.e. 'features'" << endl;
   cout << "  arma::mat dataset = "
     "get_armadillo_matrix_transposed<double>(context, resdata.features);" << endl;
-  cout << endl;
   // Main data set: either 'training' to 'train' on, or 'test' to 'classify'
   cout << "  p.Get<arma::mat>(\"" << datanameFromCamelName(camelName)
        << "\") = dataset;" << endl;
@@ -168,12 +173,14 @@ void PrintDuckDB(const string& bindingName,
     cout << "  p.Get<arma::Row<size_t>>(\"labels\") = labelsvec;" << endl;
     cout << "  p.SetPassed(\"labels\");" << endl;
   }
-  else if (endsWith(camelName, "Classify"))
+  else if (endsWith(camelName, "Classify") || endsWith(camelName, "Probabilities"))
   {
-    cout << "  auto model = retrieve_model(context, resdata.model);" << endl;
     std::string tp = im.cppType;
-    cout << "  UnserializeObject<" << tp << ">(model, "
-         << "p.Get<" << tp << "*>(\"input_model\")); " << endl;
+    cout << "  std::string jsonmodel = retrieve_model(context, resdata.model);" << endl;
+    cout << "  mlpack::" << tp << " model;" << endl;
+    cout << "  UnserializeObject<mlpack::" << tp << ">(jsonmodel, model);" << endl;
+    cout << "  p.Get<mlpack::" << tp << "*>(\"input_model\") = &model;" << endl;
+    cout << "  p.SetPassed(\"input_model\");" << endl;
   }
 
   cout << endl;
@@ -207,36 +214,29 @@ void PrintDuckDB(const string& bindingName,
   if (endsWith(camelName, "Train"))
   {
     cout << "  // Extract the model" << endl;
-    cout << "  auto output_model = p.Get<mlpack::" << om.cppType << "*>(\"output_model\");" << endl;
-    cout << "  std::ostringstream oss;" << endl;
-    cout << "  { // so out_archive is destructed at closing '}'" << endl;
-    cout << "    cereal::JSONOutputArchive out_archive(oss);" << endl;
-    cout << "    out_archive(cereal::make_nvp(\"model\", *output_model));" << endl;
-    cout << "  }" << endl;
-    cout << "  std::string sermod = oss.str();" << endl;
+    cout << "  auto model = p.Get<mlpack::" << om.cppType << "*>(\"output_model\");" << endl;
+    cout << "  std::string sermod = SerializeObject<mlpack::" << om.cppType << ">(*model);" << endl;
     cout << "  store_model(context, resdata.model, sermod);" << endl;
   }
   else if (endsWith(camelName, "Classify"))
   {
-    cout << "  arma::Row<size_t> vec = "
-         << "params.Get<arma::Row<size_t>>(\"predictions\");" << endl;
+    cout << "  arma::Row<size_t> vec = p.Get<arma::Row<size_t>>(\"predictions\");" << endl;
     cout << "  idx_t n = vec.n_elem;" << endl;
     cout << "  output.SetChildCardinality(n);" << endl;
     cout << "  for (idx_t i = 0; i < n; i++) {" << endl;
-    cout << "    output.data[0].SetValue(i, (int32_t)predictions[i]);" << endl;
+    cout << "    output.data[0].SetValue(i, (int32_t)vec[i]);" << endl;
     cout << "  }" << endl;
   }
   else if (endsWith(camelName, "Probabilities"))
   {
-    cout << "  arma::mat prob = "
-         << "params.Get<arma::mat>(\"probabilities\");" << endl;
-    cout << "  idx_t n = prob.n_elem;" << endl;
+    cout << "  arma::mat prob = p.Get<arma::mat>(\"probabilities\");" << endl;
+    cout << "  idx_t n = prob.n_cols;" << endl;
     cout << "  output.SetChildCardinality(n);" << endl;
     cout << "  for (idx_t i = 0; i < n; i++) {" << endl;
     cout << "    output.data[0].SetValue(i, prob.col(i).max());" << endl;
     cout << "  }" << endl;
   }
-
+  cout << endl;
 
 #if verboseMode
   cout << endl;
@@ -251,7 +251,7 @@ void PrintDuckDB(const string& bindingName,
        << camelNameToMethod(camelName) << endl;
 #endif
 
-  cout << endl;
+  cout << "  resdata.data_returned = true; // mark that we have been called" << endl;
   cout << "}" << endl;
 
   cout << endl;
