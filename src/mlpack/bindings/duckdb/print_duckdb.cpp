@@ -41,7 +41,7 @@ void PrintDuckDB(const string& bindingName,
   // The canonical CamelCase binding name (e.g. "RandomForestTrain") as
   // computed by CMake from PROGRAM_NAME.  Used to form the table-function
   // name so the generated .cpp matches the generated header.
-  const string tableFunctionName = "Mlpack" + camelName + "TableFunction";
+  const string tableFunctionName = string("Mlpack") + "Binding" + camelName + "TableFunction";
 
   map<string, ParamData>& parameters = p.Parameters();
   using ParamIter = map<string, ParamData>::iterator;
@@ -76,7 +76,10 @@ void PrintDuckDB(const string& bindingName,
   }
 
   // The first thing in these files seems to be the inclusion of the header.
-  cout << "#include \"mlpack_" << functionName << ".hpp\"" << endl;
+  const std::string method = removeTrailing(bindingName, "_train");
+  cout << "#define BINDING_TYPE BINDING_TYPE_DUCKDB" << endl;
+  cout << "#include \"mlpack/methods/" +  method + "/" + functionName + "_main.cpp\"" << endl;
+  cout << "#include \"mlpack_" << method + ".hpp\"" << endl;
   cout << endl;
 
   cout << "namespace duckdb {" << endl;
@@ -129,9 +132,9 @@ void PrintDuckDB(const string& bindingName,
     "get_parameters(context, resdata.parameters);" << endl << endl;
 
   cout << "  // Create an empty parameters object that we will fill..." << endl;
-  cout << "  util::Params p(IO::Parameters(\"" << bindingName << "\"));" << endl;
+  cout << "  mlpack::util::Params p(mlpack::IO::Parameters(\"" << bindingName << "\"));" << endl;
   cout << "  // Create an empty timers object we'll pass to the binding." << endl;
-  cout << "  util::Timers t;" << endl;
+  cout << "  mlpack::util::Timers t;" << endl;
   cout << endl;
 
   cout << "  // Explanatory variables i.e. 'features'" << endl;
@@ -162,7 +165,7 @@ void PrintDuckDB(const string& bindingName,
     cout << "    labelsvec = labelsvec - 1;" << endl;
     cout << endl;
 
-    cout << "  p.Get<arma::urowvec>(\"labels\") = labelsvec;" << endl;
+    cout << "  p.Get<arma::Row<size_t>>(\"labels\") = labelsvec;" << endl;
     cout << "  p.SetPassed(\"labels\");" << endl;
   }
   else if (endsWith(camelName, "Classify"))
@@ -198,17 +201,17 @@ void PrintDuckDB(const string& bindingName,
   }
 
   cout << "  // Now call the binding." << endl;
-  cout << "  mlpack_" << bindingName << "(p, t);" << endl;
+  cout << "  " << bindingName << "(p, t);" << endl;
   cout << endl;
 
   if (endsWith(camelName, "Train"))
   {
     cout << "  // Extract the model" << endl;
-    cout << "  auto output_model = p.Get<" << om.cppType << "*>(\"output_model\");" << endl;
+    cout << "  auto output_model = p.Get<mlpack::" << om.cppType << "*>(\"output_model\");" << endl;
     cout << "  std::ostringstream oss;" << endl;
     cout << "  { // so out_archive is destructed at closing '}'" << endl;
     cout << "    cereal::JSONOutputArchive out_archive(oss);" << endl;
-    cout << "    output_model.serialize(out_archive);" << endl;
+    cout << "    out_archive(cereal::make_nvp(\"model\", *output_model));" << endl;
     cout << "  }" << endl;
     cout << "  std::string sermod = oss.str();" << endl;
     cout << "  store_model(context, resdata.model, sermod);" << endl;
