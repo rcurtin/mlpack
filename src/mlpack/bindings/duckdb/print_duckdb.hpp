@@ -13,6 +13,8 @@
 
 #include <mlpack/core.hpp>
 
+using namespace std;
+
 namespace mlpack {
 namespace bindings {
 namespace duckdb {
@@ -22,7 +24,57 @@ namespace duckdb {
  * stdout.
  */
 void PrintDuckDB(const std::string& bindingName,
-                 const std::string& functionName);
+                 const std::string& functionName,
+                 const std::string& camelName);
+
+// Several helper functions follow. These could be relegated to an _impl.hpp
+// but as they are short we keep them here.
+
+/**
+ * Helper function to match the end of a string.
+ */
+inline constexpr bool endsWith(std::string_view str, std::string_view suffix) noexcept {
+  return str.size() >= suffix.size() &&
+    str.substr(str.size() - suffix.size()) == suffix;
+}
+
+/**
+ * Helper function to remove substring at end of a string.
+ */
+inline std::string removeTrailing(std::string_view str, std::string_view suffix) noexcept {
+  if (str.size() >= suffix.size() && str.substr(str.size() - suffix.size()) == suffix) {
+    str.remove_suffix(suffix.size());
+  }
+  return std::string(str);
+}
+
+/**
+ * Helper function to extract a 'method' 'verb' from a camelName.
+ */
+inline std::string camelNameToMethod(const string& camelName) {
+  if (endsWith(camelName, "Train"))
+    return removeTrailing(camelName, "Train");
+  else if (endsWith(camelName, "Classify"))
+    return removeTrailing(camelName, "Classify");
+  else if (endsWith(camelName, "Probabilities"))
+    return removeTrailing(camelName, "Probabilities");
+  return camelName; // should we error?
+}
+
+/**
+ * Helper function to infer a data variable name given a 'method' 'verb'
+ * from a camelName.
+ */
+inline std::string datanameFromCamelName(const string& camelName) {
+  if (endsWith(camelName, "Train"))
+    return "training";
+  else if (endsWith(camelName, "Classify") ||
+           endsWith(camelName, "Probabilities"))
+    return "test";
+  return "training"; // should we error?
+}
+
+
 
 } // namespace duckdb
 } // namespace bindings
