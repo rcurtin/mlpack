@@ -1,4 +1,4 @@
-# ConfigureDuckDBCPP.cmake: generate an mlpack .cpp generator for a DuckDB binding
+# ConfigureDuckDBCPP.cmake: generate an mlpack .cpp file for a DuckDB binding
 # given input arguments.
 #
 # This file depends on the following variables being set:
