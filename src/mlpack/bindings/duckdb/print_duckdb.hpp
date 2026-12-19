@@ -13,8 +13,6 @@
 
 #include <mlpack/core.hpp>
 
-using namespace std;
-
 namespace mlpack {
 namespace bindings {
 namespace duckdb {
@@ -62,7 +60,7 @@ inline std::string RemoveTrailing(std::string_view str, std::string_view suffix)
 /**
  * Helper function to extract a 'method' 'verb' from a camelName.
  */
-inline std::string CamelNameToMethod(const string& camelName) {
+inline std::string CamelNameToMethod(const std::string& camelName) {
   if (EndsWith(camelName, "Train"))
     return RemoveTrailing(camelName, "Train");
   else if (EndsWith(camelName, "Classify"))
@@ -76,7 +74,7 @@ inline std::string CamelNameToMethod(const string& camelName) {
  * Helper function to infer a data variable name given a 'method' 'verb'
  * from a camelName.
  */
-inline std::string DatanameFromCamelName(const string& camelName) {
+inline std::string DatanameFromCamelName(const std::string& camelName) {
   if (EndsWith(camelName, "Train"))
     return "training";
   else if (EndsWith(camelName, "Classify") ||
