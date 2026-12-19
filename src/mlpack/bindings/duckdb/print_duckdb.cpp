@@ -23,7 +23,7 @@ namespace duckdb {
 extern std::string programName;
 
 // temporary flag to show more data structures while we still work on this
-#define verboseMode 0
+#define verboseMode 1
 
 /**
  * Print the code for a DuckDB binding to stdout.
@@ -76,9 +76,9 @@ void PrintDuckDB(const string& bindingName,
   }
 
   // The first thing in these files seems to be the inclusion of the header.
-  std::string method = removeTrailing(bindingName, "_train");
-  if (endsWith(camelName, "Classify")) method = removeTrailing(bindingName, "_classify");
-  else if (endsWith(camelName, "Probabilities")) method = removeTrailing(bindingName, "_probabilities");
+  std::string method = RemoveTrailing(bindingName, "_train");
+  if (EndsWith(camelName, "Classify")) method = RemoveTrailing(bindingName, "_classify");
+  else if (EndsWith(camelName, "Probabilities")) method = RemoveTrailing(bindingName, "_probabilities");
 
   cout << "#define BINDING_TYPE BINDING_TYPE_DUCKDB" << endl;
   cout << "#include \"mlpack/methods/" +  method + "/" + functionName + "_main.cpp\"" << endl;
@@ -130,7 +130,7 @@ void PrintDuckDB(const string& bindingName,
   cout << "  }" << endl;
   cout << endl;
 
-  if (endsWith(camelName, "Train"))
+  if (EndsWith(camelName, "Train"))
   {
     cout << "  // Access parameters from corresponding table" << endl;
     cout << "  std::map<std::string, std::string> params = "
@@ -147,9 +147,9 @@ void PrintDuckDB(const string& bindingName,
   cout << "  arma::mat dataset = "
     "get_armadillo_matrix_transposed<double>(context, resdata.features);" << endl;
   // Main data set: either 'training' to 'train' on, or 'test' to 'classify'
-  cout << "  p.Get<arma::mat>(\"" << datanameFromCamelName(camelName)
+  cout << "  p.Get<arma::mat>(\"" << DatanameFromCamelName(camelName)
        << "\") = dataset;" << endl;
-  cout << "  p.SetPassed(\"" << datanameFromCamelName(camelName)
+  cout << "  p.SetPassed(\"" << DatanameFromCamelName(camelName)
        << "\");" << endl;
   cout << endl;
 
@@ -158,7 +158,7 @@ void PrintDuckDB(const string& bindingName,
   ParamData om = params["output_model"]; // only for train
   ParamData im = params["input_model"];  // for classify
 
-  if (endsWith(camelName, "Train"))
+  if (EndsWith(camelName, "Train"))
   {
     // double here because of macos arm64 linker
     cout << "  // Dependent variable i.e. 'labels'" << endl;
@@ -173,7 +173,7 @@ void PrintDuckDB(const string& bindingName,
     cout << "  p.Get<arma::Row<size_t>>(\"labels\") = labelsvec;" << endl;
     cout << "  p.SetPassed(\"labels\");" << endl;
   }
-  else if (endsWith(camelName, "Classify") || endsWith(camelName, "Probabilities"))
+  else if (EndsWith(camelName, "Classify") || EndsWith(camelName, "Probabilities"))
   {
     std::string tp = im.cppType;
     cout << "  std::string jsonmodel = retrieve_model(context, resdata.model);" << endl;
@@ -211,14 +211,14 @@ void PrintDuckDB(const string& bindingName,
   cout << "  " << bindingName << "(p, t);" << endl;
   cout << endl;
 
-  if (endsWith(camelName, "Train"))
+  if (EndsWith(camelName, "Train"))
   {
     cout << "  // Extract the model" << endl;
     cout << "  auto model = p.Get<mlpack::" << om.cppType << "*>(\"output_model\");" << endl;
     cout << "  std::string sermod = SerializeObject<mlpack::" << om.cppType << ">(*model);" << endl;
     cout << "  store_model(context, resdata.model, sermod);" << endl;
   }
-  else if (endsWith(camelName, "Classify"))
+  else if (EndsWith(camelName, "Classify"))
   {
     cout << "  arma::Row<size_t> vec = p.Get<arma::Row<size_t>>(\"predictions\");" << endl;
     cout << "  idx_t n = vec.n_elem;" << endl;
@@ -227,7 +227,7 @@ void PrintDuckDB(const string& bindingName,
     cout << "    output.data[0].SetValue(i, (int32_t)vec[i]);" << endl;
     cout << "  }" << endl;
   }
-  else if (endsWith(camelName, "Probabilities"))
+  else if (EndsWith(camelName, "Probabilities"))
   {
     cout << "  arma::mat prob = p.Get<arma::mat>(\"probabilities\");" << endl;
     cout << "  idx_t n = prob.n_cols;" << endl;
@@ -248,7 +248,7 @@ void PrintDuckDB(const string& bindingName,
   cout << "  // " << bindingName << " "
        << functionName << " "
        << camelName << " "
-       << camelNameToMethod(camelName) << endl;
+       << CamelNameToMethod(camelName) << endl;
 #endif
 
   cout << "  resdata.data_returned = true; // mark that we have been called" << endl;

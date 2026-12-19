@@ -33,7 +33,7 @@ void PrintDuckDB(const std::string& bindingName,
 /**
  * Helper function to match the end of a string.
  */
-inline constexpr bool endsWith(std::string_view str, std::string_view suffix) noexcept {
+inline constexpr bool EndsWith(std::string_view str, std::string_view suffix) noexcept {
   return str.size() >= suffix.size() &&
     str.substr(str.size() - suffix.size()) == suffix;
 }
@@ -41,7 +41,7 @@ inline constexpr bool endsWith(std::string_view str, std::string_view suffix) no
 /**
  * Helper function to remove substring at end of a string.
  */
-inline std::string removeTrailing(std::string_view str, std::string_view suffix) noexcept {
+inline std::string RemoveTrailing(std::string_view str, std::string_view suffix) noexcept {
   if (str.size() >= suffix.size() && str.substr(str.size() - suffix.size()) == suffix) {
     str.remove_suffix(suffix.size());
   }
@@ -51,13 +51,13 @@ inline std::string removeTrailing(std::string_view str, std::string_view suffix)
 /**
  * Helper function to extract a 'method' 'verb' from a camelName.
  */
-inline std::string camelNameToMethod(const string& camelName) {
-  if (endsWith(camelName, "Train"))
-    return removeTrailing(camelName, "Train");
-  else if (endsWith(camelName, "Classify"))
-    return removeTrailing(camelName, "Classify");
-  else if (endsWith(camelName, "Probabilities"))
-    return removeTrailing(camelName, "Probabilities");
+inline std::string CamelNameToMethod(const string& camelName) {
+  if (EndsWith(camelName, "Train"))
+    return RemoveTrailing(camelName, "Train");
+  else if (EndsWith(camelName, "Classify"))
+    return RemoveTrailing(camelName, "Classify");
+  else if (EndsWith(camelName, "Probabilities"))
+    return RemoveTrailing(camelName, "Probabilities");
   return camelName; // should we error?
 }
 
@@ -65,11 +65,11 @@ inline std::string camelNameToMethod(const string& camelName) {
  * Helper function to infer a data variable name given a 'method' 'verb'
  * from a camelName.
  */
-inline std::string datanameFromCamelName(const string& camelName) {
-  if (endsWith(camelName, "Train"))
+inline std::string DatanameFromCamelName(const string& camelName) {
+  if (EndsWith(camelName, "Train"))
     return "training";
-  else if (endsWith(camelName, "Classify") ||
-           endsWith(camelName, "Probabilities"))
+  else if (EndsWith(camelName, "Classify") ||
+           EndsWith(camelName, "Probabilities"))
     return "test";
   return "training"; // should we error?
 }
