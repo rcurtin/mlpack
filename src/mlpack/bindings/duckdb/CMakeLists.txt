@@ -127,6 +127,7 @@ macro (add_duckdb_binding directory name)
       ${CMAKE_BINARY_DIR}/src/mlpack/bindings/duckdb/build/generate_duckdb_${name}.cpp
       COMMAND ${CMAKE_COMMAND}
           -DPROGRAM_NAME=${name}
+          -DDIRECTORY_NAME=${directory}
           -DPROGRAM_MAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/${directory}/${name}_main.cpp
           -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
           -DDUCKDB_CPP_IN=${CMAKE_SOURCE_DIR}/src/mlpack/bindings/duckdb/generate_duckdb.cpp.in

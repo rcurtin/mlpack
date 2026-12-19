@@ -22,10 +22,21 @@ namespace duckdb {
 /**
  * Print the code for the .cpp part of a DuckDB binding for an mlpack program to
  * stdout.
+ *
+ * @param bindingName Name of the binding in mlpack-world (e.g. "BINDING_NAME"
+ *     in the _main.cpp file).
+ * @param functionName TODO: seemingly duplicated parameter?  Always the same as
+ *     bindingName according to our CMake configuration.  Maybe for other
+ *     binding types it is different if an `mlpack_` is prepended or similar.
+ * @param camelName Camelcase-modified `bindingName` to match DuckDB method
+ *     naming requirements.
+ * @param directoryName Name of the directory under mlpack/methods/ that this
+ *     binding's _main.cpp file lives in.
  */
 void PrintDuckDB(const std::string& bindingName,
                  const std::string& functionName,
-                 const std::string& camelName);
+                 const std::string& camelName,
+                 const std::string& directoryName);
 
 // Several helper functions follow. These could be relegated to an _impl.hpp
 // but as they are short we keep them here.

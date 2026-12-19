@@ -33,7 +33,8 @@ extern std::string programName;
  */
 void PrintDuckDB(const string& bindingName,
                  const string& functionName,
-                 const string& camelName)
+                 const string& camelName,
+                 const string& directoryName)
 {
   Params p = IO::Parameters(bindingName);
   //const BindingDetails& doc = p.Doc();
@@ -76,13 +77,11 @@ void PrintDuckDB(const string& bindingName,
   }
 
   // The first thing in these files seems to be the inclusion of the header.
-  std::string method = RemoveTrailing(bindingName, "_train");
-  if (EndsWith(camelName, "Classify")) method = RemoveTrailing(bindingName, "_classify");
-  else if (EndsWith(camelName, "Probabilities")) method = RemoveTrailing(bindingName, "_probabilities");
-
   cout << "#define BINDING_TYPE BINDING_TYPE_DUCKDB" << endl;
-  cout << "#include \"mlpack/methods/" +  method + "/" + functionName + "_main.cpp\"" << endl;
-  cout << "#include \"mlpack_" << method + ".hpp\"" << endl;
+  cout << "#include \"mlpack/methods/" + directoryName + "/" + functionName + "_main.cpp\"" << endl;
+  // NOTE: technically this is unnecessary, the _main.cpp file above should
+  // include everything that it needs.
+  cout << "#include \"mlpack_" << directoryName + ".hpp\"" << endl;
   cout << endl;
 
   cout << "namespace duckdb {" << endl;
