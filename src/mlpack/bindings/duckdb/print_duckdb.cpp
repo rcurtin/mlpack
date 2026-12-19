@@ -23,7 +23,7 @@ namespace duckdb {
 extern std::string programName;
 
 // temporary flag to show more data structures while we still work on this
-#define verboseMode 1
+#define verboseMode 0
 
 /**
  * Print the code for a DuckDB binding to stdout.
